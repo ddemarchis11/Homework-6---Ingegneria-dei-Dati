@@ -1,0 +1,79 @@
+<View>
+  <Text name="pair" value="$pair_id" style="display:none" />
+
+  <Header value="Dedup annunci auto — stessa auto fisica?" />
+  
+  <Text name="pair_info" value="Pair: $pair_id | A: $id_1 | B: $id_2" />
+
+  <View style="display:flex; gap:16px; align-items:flex-start;">
+
+    <View style="flex:1; padding:12px; border:1px solid #ddd; border-radius:8px;">
+      <Header value="Annuncio A" />
+      <Text name="date_1" value="Data: $listing_date_1" style="margin-bottom:10px; font-weight:bold; color:#555;" />
+
+      <View style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <Text name="brand_1" value="Brand: $brand_1" />
+        <Text name="model_1" value="Model: $model_norm_full_1" />
+        <Text name="year_1" value="Year: $year_1" />
+        <Text name="vehicle_type_1" value="Type: $vehicle_type_1" />
+        
+        <Text name="price_1" value="Price: $price_1" />
+        <Text name="mileage_1" value="Mileage: $mileage_1" />
+
+        <Text name="fuel_1" value="Fuel: $fuel_1" />
+        <Text name="engine_1" value="Engine: $engine_spec_1" />
+        <Text name="transmission_1" value="Trans: $transmission_1" />
+        <Text name="drive_1" value="Drive: $drive_type_1" />
+        
+        <Text name="color_1" value="Color: $color_1" />
+        <Text name="is_new_1" value="New: $is_new_1" />
+        <Text name="salvage_1" value="Salvage: $salvage_1" />
+        <Text name="loc_1" value="Lat/Lon: $latitude_1, $longitude_1" />
+      </View>
+
+      <Header value="Description" />
+      <Text name="desc_1" value="$description_1" />
+    </View>
+
+    <View style="flex:1; padding:12px; border:1px solid #ddd; border-radius:8px;">
+      <Header value="Annuncio B" />
+      <Text name="date_2" value="Data: $listing_date_2" style="margin-bottom:10px; font-weight:bold; color:#555;" />
+
+      <View style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <Text name="brand_2" value="Brand: $brand_2" />
+        <Text name="model_2" value="Model: $model_norm_full_2" />
+        <Text name="year_2" value="Year: $year_2" />
+        <Text name="vehicle_type_2" value="Type: $vehicle_type_2" />
+        
+        <Text name="price_2" value="Price: $price_2" />
+        <Text name="mileage_2" value="Mileage: $mileage_2" />
+
+        <Text name="fuel_2" value="Fuel: $fuel_2" />
+        <Text name="engine_2" value="Engine: $engine_spec_2" />
+        <Text name="transmission_2" value="Trans: $transmission_2" />
+        <Text name="drive_2" value="Drive: $drive_type_2" />
+        
+        <Text name="color_2" value="Color: $color_2" />
+        <Text name="is_new_2" value="New: $is_new_2" />
+        <Text name="salvage_2" value="Salvage: $salvage_2" />
+        <Text name="loc_2" value="Lat/Lon: $latitude_2, $longitude_2" />
+      </View>
+
+      <Header value="Description" />
+      <Text name="desc_2" value="$description_2" />
+    </View>
+
+  </View>
+
+  <Header value="Decisione" />
+  <Choices name="same_vehicle" toName="pair" choice="single" showInLine="true" required="true">
+    <Choice value="MATCH" alias="Si, stessa auto" />
+    <Choice value="NO_MATCH" alias="No, auto diverse" />
+    <Choice value="UNCERTAIN" alias="Non so / Dati insufficienti" />
+  </Choices>
+
+  <Header value="Note (Casi particolari)" />
+  <TextArea name="notes" toName="pair" rows="3"
+            placeholder="Aggiungi una nota solo se c'è un'anomalia o un motivo specifico per il dubbio..." />
+
+</View>
