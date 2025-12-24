@@ -286,9 +286,7 @@ def main():
             final_df = split_pos_df
 
         final_df = final_df.sample(frac=1, random_state=RANDOM_SEED).reset_index(drop=True)
-        
-        final_df.drop(columns=["left_vin", "right_vin"], inplace=True, errors="ignore")
-        
+                
         out_file = outdir / f"{split_name}.csv"
         final_df.to_csv(out_file, index=False)
         

@@ -19,7 +19,7 @@ MEDIATED_FIELDS = [
     "longitude",
     "is_new",
     "salvage",
-    "listing_date_days"
+    "listing_date_days",
 ]
 
 NUM_INT_FIELDS = {"year", "listing_date_days"}
@@ -82,7 +82,6 @@ def row_to_dedupe_record(row: Dict[str, str], prefix: str) -> Dict[str, Any]:
             rec[f] = _parse_float(v)
         else:
             rec[f] = v
-
     return rec
 
 
@@ -133,23 +132,22 @@ def build_dedupe_labeled_pairs(
 
 
 if __name__ == "__main__":
-    training = build_dedupe_labeled_pairs(
-        "../ground_truth/final_splits/train.csv",
-        "dedupe_training.json",
-    )
-    val = build_dedupe_labeled_pairs(
-        "../ground_truth/final_splits/val.csv",
-        "dedupe_val.json",
-    )
-    test = build_dedupe_labeled_pairs(
-        "../ground_truth/final_splits/test.csv",
-        "dedupe_test.json",
-    )
-    
-    print("Saved dedupe_training.json",
-          "| match:", len(training["match"]),
-          "| distinct:", len(training["distinct"]),
-          "| match:", len(val["match"]),
-          "| distinct:", len(val["distinct"]),
-          "| match:", len(test["match"]),
-          "| distinct:", len(test["distinct"]),)
+    base_in = Path("../ground_truth/blocked_labeled_sets")
+    base_out = Path("data_tot")
+    strategies = ["brand_year", "brand_fuel_transmission_year"]
+
+    for strat in strategies:
+        in_dir = base_in / strat
+        out_dir = base_out / strat
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        training = build_dedupe_labeled_pairs(in_dir / "train.csv", out_dir / "dedupe_training.json")
+        val = build_dedupe_labeled_pairs(in_dir / "val.csv", out_dir / "dedupe_val.json")
+        test = build_dedupe_labeled_pairs(in_dir / "test.csv", out_dir / "dedupe_test.json")
+
+        print(
+            strat,
+            "| train match:", len(training["match"]), "| train distinct:", len(training["distinct"]),
+            "| val match:", len(val["match"]), "| val distinct:", len(val["distinct"]),
+            "| test match:", len(test["match"]), "| test distinct:", len(test["distinct"]),
+        )

@@ -1,0 +1,94 @@
+{
+  "strategy": "brand_fuel_transmission_year",
+  "field_groups_in_or": [
+    [
+      "brand",
+      "fuel",
+      "transmission",
+      "year"
+    ]
+  ],
+  "splits": {
+    "train.csv": {
+      "n_records": 15670,
+      "strategies": [
+        [
+          "brand",
+          "fuel",
+          "transmission",
+          "year"
+        ]
+      ],
+      "cross_source_only": false,
+      "max_block_size": null,
+      "per_strategy": {
+        "brand+fuel+transmission+year": {
+          "n_blocks": 1339,
+          "records_missing_key": 496,
+          "block_size_min": 1,
+          "block_size_p50": 3,
+          "block_size_p90": 29,
+          "block_size_p99": 134,
+          "block_size_max": 329,
+          "skipped_big_blocks": 0,
+          "pairs_generated_including_dupes": 501005
+        }
+      },
+      "n_candidate_pairs": 501005
+    },
+    "val.csv": {
+      "n_records": 1858,
+      "strategies": [
+        [
+          "brand",
+          "fuel",
+          "transmission",
+          "year"
+        ]
+      ],
+      "cross_source_only": false,
+      "max_block_size": null,
+      "per_strategy": {
+        "brand+fuel+transmission+year": {
+          "n_blocks": 431,
+          "records_missing_key": 50,
+          "block_size_min": 1,
+          "block_size_p50": 2,
+          "block_size_p90": 10,
+          "block_size_p99": 26,
+          "block_size_max": 42,
+          "skipped_big_blocks": 0,
+          "pairs_generated_including_dupes": 9151
+        }
+      },
+      "n_candidate_pairs": 9151
+    },
+    "test.csv": {
+      "n_records": 1997,
+      "strategies": [
+        [
+          "brand",
+          "fuel",
+          "transmission",
+          "year"
+        ]
+      ],
+      "cross_source_only": false,
+      "max_block_size": null,
+      "per_strategy": {
+        "brand+fuel+transmission+year": {
+          "n_blocks": 443,
+          "records_missing_key": 43,
+          "block_size_min": 1,
+          "block_size_p50": 2,
+          "block_size_p90": 10,
+          "block_size_p99": 34,
+          "block_size_max": 50,
+          "skipped_big_blocks": 0,
+          "pairs_generated_including_dupes": 12085
+        }
+      },
+      "n_candidate_pairs": 12085
+    }
+  }
+}

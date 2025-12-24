@@ -11,15 +11,13 @@ def _to_dt(s) -> pd.Timestamp:
         return pd.NaT
     return pd.to_datetime(s[:10], format="%Y-%m-%d", errors="coerce")
 
-def post_process_pairs(in_path: str, out_path: str | None = None) -> None:
+def post_process_pairs(in_path: str) -> None:
     in_file = Path(in_path)
-    out_file = Path(out_path) if out_path else in_file.with_name(f"{in_file.stem}.csv")
-
+    
     df = pd.read_csv(in_file)
 
     cols_to_drop = [c for c in ["description", "left_description", "right_description"] if c in df.columns]
     cols_to_drop += [c for c in [
-        "id1", "id2",
         "left_source_dataset", "left_source_id",
         "right_source_dataset", "right_source_id",
     ] if c in df.columns]
@@ -31,8 +29,8 @@ def post_process_pairs(in_path: str, out_path: str | None = None) -> None:
     df["left_listing_date_days"] = (left_dt - EPOCH).dt.days.astype("Int64")
     df["right_listing_date_days"] = (right_dt - EPOCH).dt.days.astype("Int64")
 
-    df.to_csv(out_file, index=False)
-    print(f"{in_file.name}: rimosse {cols_to_drop} -> salvato in {out_file.name}")
+    df.to_csv(in_file, index=False)
+    print(f"{in_file.name}: rimosse {cols_to_drop} -> salvato in {in_file.name}")
 
 if __name__ == "__main__":
     for name in ["train.csv", "test.csv", "val.csv"]:
