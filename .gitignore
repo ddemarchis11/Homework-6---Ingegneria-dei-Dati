@@ -31,3 +31,7 @@ ground_truth/blocked_sets/union_block/train.csv
 ground_truth/blocked_sets/union_block/test.csv
 ground_truth/blocked_labeled_sets/brand_fuel_transmission_year/*
 ground_truth/blocked_labeled_sets/brand_year/*
+ditto/data/brand_fuel_transmission_year/*
+ditto/data/brand_year/*
+record_linkage/data/brand_fuel_transmission_year/*
+record_linkage/data/brand_year/*

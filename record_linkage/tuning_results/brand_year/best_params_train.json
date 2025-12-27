@@ -1,0 +1,7 @@
+{
+    "model_sim_high": 0.85,
+    "model_sim_med": 0.75,
+    "model_sim_low": 0.6,
+    "price_tol_strict": 0.1,
+    "price_tol_loose": 0.15
+}

@@ -19,11 +19,12 @@ def prefer_longest(series: pd.Series):
 
 
 def build_records_from_pairs(df_pairs: pd.DataFrame) -> pd.DataFrame:
+
     left_cols = [c for c in df_pairs.columns if c.startswith("left_")]
     right_cols = [c for c in df_pairs.columns if c.startswith("right_")]
 
     if not left_cols or not right_cols:
-        raise ValueError("Non trovo colonne left_* e/o right_* nel CSV di input.")
+        raise ValueError("Non trovo colonne left_* e/o right_*")
 
     dfL = df_pairs[left_cols].copy()
     dfR = df_pairs[right_cols].copy()
@@ -33,15 +34,16 @@ def build_records_from_pairs(df_pairs: pd.DataFrame) -> pd.DataFrame:
 
     records_raw = pd.concat([dfL, dfR], ignore_index=True)
 
-    key = ["source_dataset", "source_id"]
-    if not all(k in records_raw.columns for k in key):
-        raise ValueError("Mi aspetto colonne left_source_dataset/left_source_id e right_* equivalenti.")
+    key = ["id"]
+    
+    if "id" not in records_raw.columns:
+        raise ValueError("Errore: la colonna 'id' non è stata generata correttamente.")
 
     agg = {}
     for c in records_raw.columns:
         if c in key:
             continue
-        if c in {"description", "model_norm_full", "model", "model_norm_tokens"}:
+        if c in {"model_norm_full", "model", "model_norm_tokens", "engine_spec"}:
             agg[c] = prefer_longest
         else:
             agg[c] = first_non_null
@@ -50,7 +52,6 @@ def build_records_from_pairs(df_pairs: pd.DataFrame) -> pd.DataFrame:
 
     cols = [c for c in records.columns if c != "record_id"]
     return records[cols]
-
 
 def main():
     ap = argparse.ArgumentParser()

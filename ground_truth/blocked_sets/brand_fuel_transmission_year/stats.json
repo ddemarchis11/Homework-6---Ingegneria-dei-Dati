@@ -5,9 +5,10 @@
       "brand",
       "fuel",
       "transmission",
-      "year"
+      "year_bucket"
     ]
   ],
+  "year_bucket_size": 2,
   "splits": {
     "train.csv": {
       "n_records": 15670,
@@ -16,25 +17,26 @@
           "brand",
           "fuel",
           "transmission",
-          "year"
+          "year_bucket"
         ]
       ],
       "cross_source_only": false,
       "max_block_size": null,
+      "year_bucket_size": 2,
       "per_strategy": {
-        "brand+fuel+transmission+year": {
-          "n_blocks": 1339,
+        "brand+fuel+transmission+year_bucket": {
+          "n_blocks": 923,
           "records_missing_key": 496,
           "block_size_min": 1,
-          "block_size_p50": 3,
-          "block_size_p90": 29,
-          "block_size_p99": 134,
-          "block_size_max": 329,
+          "block_size_p50": 4,
+          "block_size_p90": 40,
+          "block_size_p99": 203,
+          "block_size_max": 575,
           "skipped_big_blocks": 0,
-          "pairs_generated_including_dupes": 501005
+          "pairs_generated_including_dupes": 912246
         }
       },
-      "n_candidate_pairs": 501005
+      "n_candidate_pairs": 912246
     },
     "val.csv": {
       "n_records": 1858,
@@ -43,25 +45,26 @@
           "brand",
           "fuel",
           "transmission",
-          "year"
+          "year_bucket"
         ]
       ],
       "cross_source_only": false,
       "max_block_size": null,
+      "year_bucket_size": 2,
       "per_strategy": {
-        "brand+fuel+transmission+year": {
-          "n_blocks": 431,
+        "brand+fuel+transmission+year_bucket": {
+          "n_blocks": 332,
           "records_missing_key": 50,
           "block_size_min": 1,
           "block_size_p50": 2,
-          "block_size_p90": 10,
-          "block_size_p99": 26,
-          "block_size_max": 42,
+          "block_size_p90": 13,
+          "block_size_p99": 44,
+          "block_size_max": 62,
           "skipped_big_blocks": 0,
-          "pairs_generated_including_dupes": 9151
+          "pairs_generated_including_dupes": 14683
         }
       },
-      "n_candidate_pairs": 9151
+      "n_candidate_pairs": 14683
     },
     "test.csv": {
       "n_records": 1997,
@@ -70,25 +73,26 @@
           "brand",
           "fuel",
           "transmission",
-          "year"
+          "year_bucket"
         ]
       ],
       "cross_source_only": false,
       "max_block_size": null,
+      "year_bucket_size": 2,
       "per_strategy": {
-        "brand+fuel+transmission+year": {
-          "n_blocks": 443,
+        "brand+fuel+transmission+year_bucket": {
+          "n_blocks": 352,
           "records_missing_key": 43,
           "block_size_min": 1,
           "block_size_p50": 2,
-          "block_size_p90": 10,
-          "block_size_p99": 34,
-          "block_size_max": 50,
+          "block_size_p90": 15,
+          "block_size_p99": 38,
+          "block_size_max": 84,
           "skipped_big_blocks": 0,
-          "pairs_generated_including_dupes": 12085
+          "pairs_generated_including_dupes": 18141
         }
       },
-      "n_candidate_pairs": 12085
+      "n_candidate_pairs": 18141
     }
   }
 }

@@ -1,36 +1,13 @@
-#!/usr/bin/env python3
 import argparse
 import csv
 import json
-from collections import defaultdict, Counter
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Set
 
 
-def safe_norm(x: Any) -> Optional[str]:
-    if x is None:
-        return None
-    if isinstance(x, float) and (x != x):
-        return None
-    if isinstance(x, str):
-        s = x.strip().lower()
-        return s if s else None
-    s = str(x).strip().lower()
-    return s if s else None
-
-
-def blocking_key(rec: Dict[str, Any], fields: Tuple[str, ...]) -> Optional[Tuple[str, ...]]:
-    vals: List[str] = []
-    for f in fields:
-        v = safe_norm(rec.get(f))
-        if v is None:
-            return None
-        vals.append(v)
-    return tuple(vals)
-
-
 def record_id(rec: Dict[str, Any]) -> str:
-    return f"{rec.get('source_id')}"
+    return str(rec.get('id'))
 
 
 def read_records_csv(path: Path) -> List[Dict[str, Any]]:
@@ -42,13 +19,8 @@ def read_records_csv(path: Path) -> List[Dict[str, Any]]:
 def write_pairs_csv(path: Path, rows: Iterable[Dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = list(rows)
-    if not rows:
-        with path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["id1", "id2", "strategy", "block_key"])
-            writer.writeheader()
-        return
 
-    fieldnames = ["id1", "id2", "strategy", "block_key"]
+    fieldnames = ["left_id", "right_id", "strategy", "block_key"]
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -64,38 +36,96 @@ def percentile_from_counts(values: List[int], p: float) -> int:
     return values_sorted[idx]
 
 
+def parse_year(x: Any) -> Optional[int]:
+    if x is None:
+        return None
+    s = str(x)
+    if s == "":
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        try:
+            return int(float(s))
+        except Exception:
+            return None
+
+
+def year_bucket_str(year: Optional[int], bucket_size: int) -> Optional[str]:
+    if year is None:
+        return None
+    start = (year // bucket_size) * bucket_size
+    end = start + bucket_size - 1
+    return f"{start}-{end}"
+
+
+def blocking_key(
+    rec: Dict[str, Any],
+    fields: Tuple[str, ...],
+    *,
+    year_bucket_size: int
+) -> Optional[Tuple[str, ...]]:
+    vals: List[str] = []
+    for f in fields:
+        if f == "year_bucket":
+            y = parse_year(rec.get("year"))
+            yb = year_bucket_str(y, year_bucket_size)
+            if yb is None:
+                return None
+            vals.append(yb)
+            continue
+
+        v = rec.get(f)
+        if v is None:
+            return None
+        sv = str(v)
+        if sv == "":
+            return None
+        vals.append(sv)
+
+    return tuple(vals)
+
+
 def generate_candidate_pairs(
     records: List[Dict[str, Any]],
     strategies_in_or: List[Tuple[str, ...]],
     *,
     cross_source_only: bool = False,
     max_block_size: Optional[int] = None,
+    year_bucket_size: int = 2,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    
+
     rid_to_rec: Dict[str, Dict[str, Any]] = {}
     rid_to_ds: Dict[str, str] = {}
+    
     for r in records:
         rid = record_id(r)
+        # Se l'ID è vuoto o None, saltiamo il record per sicurezza
+        if not rid or rid == "None": 
+            continue
+            
         rid_to_rec[rid] = r
-        rid_to_ds[rid] = str(r.get("source_dataset"))
+        # Fallback se source_dataset non esiste: usiamo "default"
+        rid_to_ds[rid] = str(r.get("source_dataset", "default"))
 
     stats: Dict[str, Any] = {
         "n_records": len(rid_to_rec),
         "strategies": [list(s) for s in strategies_in_or],
         "cross_source_only": cross_source_only,
         "max_block_size": max_block_size,
+        "year_bucket_size": year_bucket_size,
         "per_strategy": {},
     }
 
     all_pairs: Set[Tuple[str, str]] = set()
-    pair_meta: Dict[Tuple[str, str], Tuple[str, str]] = {} 
+    pair_meta: Dict[Tuple[str, str], Tuple[str, str]] = {}
 
     for strat in strategies_in_or:
         buckets: Dict[Tuple[str, ...], List[str]] = defaultdict(list)
         missing = 0
 
         for r in rid_to_rec.values():
-            k = blocking_key(r, strat)
+            k = blocking_key(r, strat, year_bucket_size=year_bucket_size)
             if k is None:
                 missing += 1
                 continue
@@ -119,8 +149,10 @@ def generate_candidate_pairs(
                 for j in range(i + 1, len(ids_sorted)):
                     a = ids_sorted[i]
                     b = ids_sorted[j]
+
                     if cross_source_only and rid_to_ds[a] == rid_to_ds[b]:
                         continue
+
                     key_pair = (a, b)
                     if key_pair not in all_pairs:
                         all_pairs.add(key_pair)
@@ -142,7 +174,8 @@ def generate_candidate_pairs(
     rows: List[Dict[str, Any]] = []
     for (a, b) in sorted(all_pairs):
         strat, bkey = pair_meta[(a, b)]
-        rows.append({"id1": a, "id2": b, "strategy": strat, "block_key": bkey})
+        # --- MODIFICA 3: Usiamo chiavi coerenti con write_pairs_csv (left_id/right_id) ---
+        rows.append({"left_id": a, "right_id": b, "strategy": strat, "block_key": bkey})
 
     stats["n_candidate_pairs"] = len(rows)
     return rows, stats
@@ -161,17 +194,18 @@ def main() -> None:
     ap.add_argument("--files", nargs="*", default=["train.csv", "val.csv", "test.csv"])
     ap.add_argument("--cross_source_only", action="store_true")
     ap.add_argument("--max_block_size", type=int, default=None)
+    ap.add_argument("--year_bucket_size", type=int, default=2, help="es. 2 => 2018-2019, 5 => 2020-2024")
     args = ap.parse_args()
 
     input_dir = Path(args.input_dir)
     output_base = Path(args.output_dir)
 
     complex_strategies = [
-        ("brand_year", [("brand", "year")]),
-        ("brand_fuel_transmission_year", [("brand", "fuel", "transmission", "year")]),
+        ("brand_year", [("brand", "year_bucket")]),
+        ("brand_fuel_transmission_year", [("brand", "fuel", "transmission", "year_bucket")]),
         ("union_block", [
-            ("brand", "year"),
-            ("year", "fuel", "transmission"),
+            ("brand", "year_bucket"),
+            ("year_bucket", "fuel", "transmission"),
             ("brand", "fuel", "transmission"),
         ]),
     ]
@@ -184,7 +218,8 @@ def main() -> None:
         all_stats = {
             "strategy": strat_name,
             "field_groups_in_or": [list(s) for s in field_groups_in_or],
-            "splits": {}
+            "year_bucket_size": args.year_bucket_size,
+            "splits": {},
         }
 
         for fname in args.files:
@@ -200,6 +235,7 @@ def main() -> None:
                 field_groups_in_or,
                 cross_source_only=args.cross_source_only,
                 max_block_size=args.max_block_size,
+                year_bucket_size=args.year_bucket_size,
             )
 
             out_pairs = out_dir / fname

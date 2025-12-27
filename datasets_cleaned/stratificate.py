@@ -3,7 +3,6 @@ import json
 import random
 import numpy as np
 import pandas as pd
-from collections import defaultdict, Counter
 from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path

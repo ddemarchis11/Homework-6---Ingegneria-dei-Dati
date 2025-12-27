@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import argparse
 from pathlib import Path
 import pandas as pd
@@ -13,28 +12,35 @@ def canon_pair(a: pd.Series, b: pd.Series) -> pd.Series:
 
 
 def find_gt_dir(base_dir: Path) -> Path:
-    p1 = base_dir / "final_splits" / "raw_sets"
-    if p1.exists():
-        return p1
-    p2 = base_dir.parent / "final_splits" / "raw_sets"
-    if p2.exists():
-        return p2
+    candidates = [
+        base_dir / "final_splits" / "raw_sets",
+        base_dir.parent / "final_splits" / "raw_sets",
+        base_dir / "final_splits",
+        base_dir.parent / "final_splits"
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
     raise FileNotFoundError(
-        "Non trovo final_splits/raw_sets né in ./final_splits/raw_sets né in ../final_splits/raw_sets"
+        "Non trovo la cartella del Ground Truth (final_splits o final_splits/raw_sets)."
     )
 
 
 def load_gt_pairs(gt_csv: Path) -> tuple[dict, int]:
+    print(f"   Caricamento GT da: {gt_csv}")
     df = pd.read_csv(gt_csv, dtype=str)
-    need = {"id1", "id2", "label"}
+    
+    need = {"left_id", "right_id", "label"}
     if not need.issubset(df.columns):
-        raise ValueError(f"GT file {gt_csv} must contain columns {sorted(need)}")
+        if {"id1", "id2", "label"}.issubset(df.columns):
+             df = df.rename(columns={"id1": "left_id", "id2": "right_id"})
+        else:
+            raise ValueError(f"GT file {gt_csv} deve contenere {sorted(need)}")
 
-    key = canon_pair(df["id1"], df["id2"])
+    key = canon_pair(df["left_id"], df["right_id"])
     lab = pd.to_numeric(df["label"], errors="coerce").fillna(-1).astype(int)
 
     gt_map = {}
-    pos_total = 0
     for k, y in zip(key.tolist(), lab.tolist()):
         if y not in (0, 1):
             continue
@@ -71,13 +77,12 @@ def eval_strategy_split(pairs_csv: Path, gt_map: dict, gt_pos_total: int, chunks
     fp = 0
 
     for chunk in pd.read_csv(pairs_csv, dtype=str, chunksize=chunksize):
-        if "id1" not in chunk.columns or "id2" not in chunk.columns:
-            raise ValueError(f"{pairs_csv} must contain columns id1,id2")
 
-        k = canon_pair(chunk["id1"], chunk["id2"])
+        k = canon_pair(chunk["left_id"], chunk["right_id"])
         total_candidate += len(k)
 
         labels = k.map(gt_map)
+        
         is_labeled = labels.notna()
         labeled += int(is_labeled.sum())
         unknown += int((~is_labeled).sum())
@@ -134,6 +139,7 @@ def write_stats_md(out_md: Path, results: dict, gt_dir: Path) -> None:
                 f"{r['recall_vs_gt_positives']:.4f} | {r['f1']:.4f} |\n"
             )
         lines.append("\n")
+    
     out_md.write_text("".join(lines), encoding="utf-8")
 
 
@@ -147,10 +153,13 @@ def main():
 
     base_dir = Path(args.base_dir).resolve()
     blocked_root = (base_dir / args.blocked_sets).resolve()
+    
     if not blocked_root.exists():
-        raise FileNotFoundError(f"Non trovo {blocked_root}")
+        raise FileNotFoundError(f"Non trovo la cartella blocked_sets: {blocked_root}")
 
     gt_dir = find_gt_dir(base_dir)
+    print(f"Cartella Ground Truth trovata: {gt_dir}")
+    
     gt_files = {
         "train": gt_dir / "train.csv",
         "val": gt_dir / "val.csv",
@@ -166,22 +175,28 @@ def main():
     for split, p in gt_files.items():
         gt_map, gt_pos_total = load_gt_pairs(p)
         gt_by_split[split] = (gt_map, gt_pos_total)
+        print(f"   [GT {split}] Positivi totali: {gt_pos_total}")
 
     results = {}
 
     for strat_dir in sorted([p for p in blocked_root.iterdir() if p.is_dir()]):
         strat_name = strat_dir.name
+        print(f"\nValutazione Strategia: {strat_name}")
         results[strat_name] = {}
+        
         for split in ["train", "val", "test"]:
             pairs_path = find_pairs_file(strat_dir, split)
             if pairs_path is None:
+                print(f"   Skip {split}: file non trovato.")
                 continue
+            
             gt_map, gt_pos_total = gt_by_split[split]
             res = eval_strategy_split(pairs_path, gt_map, gt_pos_total, chunksize=args.chunksize)
             results[strat_name][split] = res
+            print(f"   -> {split}: Recall={res['recall_vs_gt_positives']:.4f}, Cand={res['total_candidate_pairs']}")
 
     write_stats_md(out_md, results, gt_dir)
-    print(f"[OK] scritto: {out_md}")
+    print(f"\n[OK] Report salvato in: {out_md}")
 
 
 if __name__ == "__main__":

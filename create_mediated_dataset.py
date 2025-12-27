@@ -96,9 +96,9 @@ def map_transmission(raw: Any) -> Optional[str]:
         return None
     su = s.strip().upper()
     sl = s.strip().casefold()
-    if su == "A" or sl in {"automatic", "auto", "at", "automatica"}:
+    if su == "A" or sl in {"automatic", "auto"}:
         return "automatic"
-    if su == "M" or sl in {"manual", "mt", "man", "manuale"}:
+    if su == "M" or sl in {"manual", "manuale"}:
         return "manual"
     return "other"
 
@@ -123,7 +123,6 @@ def map_fuel(raw: Any) -> Optional[str]:
     sl = s.casefold().strip()
     lookup = {
         "biodisel": "diesel",
-        "biodiesel": "diesel",
         "compressed natural gas": "other",
         "gasoline": "gas",
         "flex fuel vehicle": "other",
@@ -314,7 +313,7 @@ def used_cars_mapping(row: Dict[str, str]) -> CanonicalRecord:
     source_id = norm_str(row.get("listing_id")) or ""
     vin = row.get("vin")
 
-    brand = norm_str(row.get("make_name"))
+    brand = _model_step_a(row.get("make_name"))
     year = parse_year(row.get("year"))
 
     model_raw = norm_str(row.get("model_name"))

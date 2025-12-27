@@ -8,7 +8,7 @@
 
 | Label | Count | Percentage |
 | :--- | :---: | :---: |
-| **N/A** | 20 | 100.00% |
+| **MATCH** | 20 | 100.00% |
 
 ---
 ## File: `labelstudio_medium.json`
