@@ -113,6 +113,7 @@ def map_vehicle_type(raw: Any) -> Optional[str]:
     if sl in {"pickup truck", "pickup", "truck"}:
         return "pickup"
     if sl == "bus": return "van"
+    if sl == "mini-van": return "minivan"
     return sl
 
 

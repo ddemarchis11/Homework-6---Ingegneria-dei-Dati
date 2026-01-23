@@ -2,12 +2,12 @@
 
 Questo repository contiene il codice sorgente per un progetto di **Data Integration** su annunci automobilistici provenienti da due diverse sorgenti: **Craigslist** e **US Used Cars**.
 
-Il codice copre l'intero ciclo di vita del progetto: dal **profiling** iniziale e definizione dello **schema mediato**, fino all’implementazione e valutazione comparativa di diverse strategie di **Record Linkage / Entity Resolution**, insieme a tutti i risultati quantitativi su cui ci siamo basati per prendere le decisioni progettuali.
+Il progetto copre l’intero ciclo: **profiling**, definizione dello **schema mediato**, costruzione di una **Ground Truth affidabile**, e valutazione comparativa di strategie di **Record Linkage / Entity Resolution** (rule-based, ML, deep learning), includendo risultati quantitativi e trade-off prestazioni/costi.
 
-Le tecniche che abbiamo esplorato appartengono alle famiglie:
-- Rule-based
-- Machine Learing
-- Deep Learning
+Le tecniche esplorate:
+- Rule-based (Record Linkage Toolkit)
+- Machine Learning (Dedupe)
+- Deep Learning (Ditto, DistilBERT)
 
 ---
 
@@ -18,29 +18,27 @@ Le tecniche che abbiamo esplorato appartengono alle famiglie:
 - [⚙️ Installazione e requisiti](#️-installazione-e-requisiti)
 - [🛠 Pipeline di lavoro](#-pipeline-di-lavoro)
 - [🔗 Strategia di Record Linkage](#-strategia-di-record-linkage)
+- [🧱 Blocking](#-blocking)
 - [📊 Risultati e valutazione](#-risultati-e-valutazione)
-- [📂 Struttura della repository](#-struttura-della-repository)
+- [⏱️ Costi computazionali](#️-costi-computazionali)
 - [👤 Autori](#-autori)
 
 ---
 
 ## 🎯 Obiettivo del progetto
 
-L’obiettivo principale è creare una **vista unificata** dei veicoli disponibili sul mercato integrando due dataset eterogenei.
-
-Il cuore del progetto è la fase di **Entity Resolution (Record Linkage)**, in cui si identificano le stesse entità (automobili) tra le due sorgenti **senza** usare l’identificatore univoco (**VIN**) in training/test, simulando uno scenario realistico con dati “sporchi”.
+Creare una **vista unificata** dei veicoli integrando due dataset eterogenei e risolvendo il problema di **Entity Resolution** (identificare la stessa auto tra le sorgenti) **senza** usare il VIN in training/test (anti data-leakage).
 
 ---
 
 ## 💾 Dataset
 
-I dati grezzi sono stati ottenuti da Kaggle:
+Dati grezzi da Kaggle:
 
 - **Sorgente A:** *Craigslist Cars+Trucks Data*
 - **Sorgente B:** *US Used Cars Dataset*
 
-> **Nota:** i file CSV originali non sono inclusi nella repo per motivi di spazio.  
-> Scaricarli e posizionarli in: `data/raw/`
+> Nota: US Used Cars risulta sensibilmente più “pulita” (es. VIN quasi sempre presente e poco rumoroso), mentre Craigslist tende ad avere campi più “liberi” e meno atomici.
 
 ---
 
@@ -52,144 +50,112 @@ I dati grezzi sono stati ottenuti da Kaggle:
 
 ### Setup
 
-Clona la repository:
 ```bash
 git clone https://github.com/tuo-username/car-data-integration.git
 cd car-data-integration
-```
-
-Installa le dipendenze:
-
-```bash
 pip install -r requirements.txt
 ```
-#### Setup Ditto (Deep Entity Matching)
-Il progetto utilizza una versione specifica di Ditto
-Segui le istruzioni qui:
-``` bash
+
+### Setup Ditto (Deep Entity Matching)
+Il progetto usa una versione specifica di Ditto (pipeline FAIR-DA4ER):
+```bash
 https://github.com/MarcoNapoleone/FAIR-DA4ER
 ```
+
+---
+
 ## 🛠 Pipeline di lavoro
 
-Il progetto è strutturato in 4 fasi sequenziali:
+### 1) Data Profiling
+- Nulls per attributo, cardinalità, coerenza e qualità dei campi.
 
-### Data Profiling
+### 2) Schema Definition + Alignment
+- Schema mediato e normalizzazioni per rendere confrontabili le sorgenti.
 
-- Analisi esplorativa per comprendere la qualità dei dati
+### 3) Ground Truth (GT) da VIN + anti-leakage
+- Il VIN è un segnale forte ma **non va “fidato spudoratamente”**: vengono applicate euristiche di normalizzazione/validazione e isolamento dei casi dubbi per evitare contaminazione della GT.
+- Validazione a campione con **Label Studio** sui casi “medium/hard”: rumore stimato basso (≈3% non-match nei medium), utile anche come leggera regolarizzazione.
+- Split con attenzione al **data leakage**: evitare che lo stesso veicolo/record finisca in split diversi (split “per entità/VIN group”, non per coppia).
+- Costruzione di negative pairs **controllate e non banali** (incluse hard negatives).
+- Scelta pratica: **droppare `description`** perché pesa molto su Dedupe/Ditto e non porta benefici misurabili sul task in questo caso.
 
-- Percentuale di valori nulli per attributo
-
-- Cardinalità (valori unici) per individuare attributi utili o chiavi candidate
-
-### Schema Definition
-
-Definizione di uno schema mediato globale che possa accomodare entrambe le sorgenti
-(es. mappatura manufacturer -> make, standardizzazione price, ecc.).
-
-### Schema Alignment
-
-Trasformazione e pulizia dei dataset originali per conformarli allo schema mediato.
-
-### Record Linkage (Core)
-
-Implementazione e confronto delle strategie di matching (vedi sezione successiva).
+---
 
 ## 🔗 Strategia di Record Linkage
 
-Questa è la fase più complessa del progetto.
+Confrontiamo tre approcci (su due dataset generati dalle strategie di blocking):
 
-### Generazione Ground Truth (GT)
+- **Rule-based:** Record Linkage Toolkit (regole + threshold tuning).
+- **ML:** Dedupe (modello lineare vs **HistGradientBoosting** + threshold tuning).
+- **DL:** Ditto DistilBERT (serializzazione COL/VAL + threshold tuning su validation).
 
-- Creazione di una Ground Truth usando l’attributo VIN (Vehicle Identification Number):
+---
 
-- Cleaning: pulizia preliminare del VIN (rimozione rumore/formati errati)
+## 🧱 Blocking
 
-- Pairing: generazione coppie positive (stesso VIN) e negative
+Nel progetto sono state usate due granularità di blocking (più una variante discussa ma scartata):
 
-- Verifica: validazione a campione (o tramite Label Studio) per garantire qualità
+- **S2 (Broad):** `brand + year` → blocchi più ampi, **recall ceiling più alta**, più coppie da confrontare.
+- **S1 (Strict):** `brand + fuel + transmission + year` → blocchi più piccoli, meno coppie, recall leggermente inferiore.
+- **Union block (discussa):** unione di più chiavi per aumentare copertura; raggiunge recall ceiling >99% ma aumenta drasticamente le coppie (ordine di grandezza ≈15x; ~10.5M coppie nel train), quindi non portata in training.
 
-### Mascheramento (anti data leakage)
+> Nota concettuale: la **recall massima** raggiungibile dalla pipeline è vincolata dal blocking (bottleneck):  
+> `Recall_totale = Recall_blocking × Recall_classificatore|candidate`
 
-Per training e test, l’attributo VIN viene rimosso dai dataset e dalla GT.
-I modelli devono basarsi su attributi “deboli” (modello, anno, colore, città, ecc.).
+### Qualità del blocking (metriche su Train/Val/Test)
 
-### Split dataset
+**Test split**:
+- **S1 (brand+fuel+trans+year):** Precision **0.9218**, Recall **0.9179**, F1 **0.9199**
+- **S2 (brand+year):** Precision **0.8936**, Recall **0.9810**, F1 **0.9353**
+- **Union block:** Precision **0.7310**, Recall **0.9922**, F1 **0.8418**
 
-La Ground Truth è divisa in:
-
-- Train (addestramento Dedupe e Ditto)
-
-- Validation (tuning)
-
-- Test (valutazione finale)
-
-### Blocking
-
-Sono definite due strategie di blocking per ridurre lo spazio di ricerca:
-
-- B1: (es. blocco su Manufacturer + prime 3 cifre del prezzo)
-
-- B2: (es. blocco su State + Year)
-
-Suggerimento: quando puoi, descrivi qui le regole reali usate (campi, normalizzazioni, etc.)
-perché è una parte “chiave” della pipeline.
-
-### Modelli implementati
-
-Confrontiamo tre approcci diversi su entrambe le strategie di blocking (6 pipeline totali):
-
-#### Rule-based
-Libreria: Record Linkage Toolkit
-Regole deterministiche basate su similarità di stringhe (Jaro-Winkler, Levenshtein, …)
-
-#### Active Learning / ML
-Libreria: Dedupe (regressione logistica + active learning)
-
-#### Deep Learning
-Modello: Ditto (Deep Entity Matching, es. RoBERTa/BERT) tramite FAIR-DA4ER
+---
 
 ## 📊 Risultati e valutazione
 
-Le performance sono valutate sul set di Test in termini di:
+### Performance finali (Test set) — migliore configurazione per metodo
+- **Dedupe (best):** F1 **0.9975** (Nonlinear / HistGradientBoosting, S1)
+- **Ditto:** F1 **0.9910** (S1) e **0.9882** (S2)
+- **Record Linkage (rule-based):** F1 **0.8783** (S2)
 
-- Precision, Recall, F1
+### Tabella risultati (Test)
+```text
+Pipeline (Test)                      Precision   Recall     F1-score    Training time            Inference
+Record Linkage (S1: brand+fuel+...)  0.8684      0.8761     0.8722      ~trascurabile           ~trascurabile
+Record Linkage (S2: brand+year)      0.8911      0.8658     0.8783      ~trascurabile           ~trascurabile
 
-- Tempo di training
+Dedupe - Linear (S1)                 0.9568      0.9947     0.9754      ~lineare (ordine)       ~83.3k coppie/s
+Dedupe - Nonlinear (S1)              0.9973      0.9977     0.9975      ~nonlineare (ordine)    ~62.6k coppie/s
+Dedupe - Linear (S2)                 0.9766      0.9811     0.9788      ~trascurabile (ordine)  ~87.1k coppie/s
+Dedupe - Nonlinear (S2)              0.9966      0.9974     0.9970      ~trascurabile (ordine)  ~72.2k coppie/s
 
-- Tempo di inferenza
-
-Compila la tabella quando hai i risultati finali.
-
-```bash
-Pipeline	Precision	Recall	F1-score	Training time	Inference time
-B1 - RecordLinkage	—	—	N/A	—	—
-B2 - RecordLinkage	—	—	N/A	—	—
-B1 - Dedupe	—	—	—	—	—
-B2 - Dedupe	—	—	—	—	—
-B1 - Ditto	—	—	—	—	—
-B2 - Ditto	—	—	—	—	—
+Ditto (S1, DistilBERT)               0.9934      0.9886     0.9910      ~16 min (RTX A4500)     ~38 es./s
+Ditto (S2, DistilBERT)               0.9878      0.9886     0.9882      ~17 min (RTX A4500)     ~37 es./s
 ```
 
-Per dettagli e grafici: consulta la relazione
+---
 
-# 📂 Struttura della repository
-```bash
-.
-├── data/
-│   ├── raw/                 # Dataset originali (non in git)
-│   ├── processed/           # Dataset allineati allo schema mediato
-│   └── gold_standard/       # Train/Val/Test split (senza VIN)
-├── notebooks/
-│   ├── 1_data_profiling.ipynb
-│   ├── 2_schema_alignment.ipynb
-│   ├── 3_ground_truth_generation.ipynb
-│   ├── 4_model_training_dedupe.ipynb
-│   ├── 5_model_training_ditto.ipynb
-│   └── 6_evaluation.ipynb
-├── src/
-│   ├── blocking.py          # Funzioni di blocking B1 e B2
-│   ├── preprocessing.py     # Funzioni di pulizia dati
-│   └── utils.py
-├── requirements.txt
-└── README.md
-```
+## ⏱️ Costi computazionali
+
+- **Blocking + preprocessing**: tempi trascurabili (nessun embedding “pesante” in quella fase).
+- **Ditto** richiede GPU e training dell’ordine di **~16–17 minuti** (RTX A4500), ma ha inferenza molto più lenta (decine di esempi/s).
+- **Dedupe** domina in pratica su dati (semi-)strutturati: prestazioni quasi perfette con costi computazionali molto più bassi.
+
+---
+
+## ✅ Considerazioni chiave (takeaways)
+
+1) **Migliore strategia globale: Dedupe (Gradient Boosting)**  
+   Miglior bilanciamento tra performance e complessità: su dati automobilistici parzialmente strutturati cattura bene dipendenze non lineari senza “overkill” da Transformer.
+
+2) **Più robusta “in generale”: Ditto**  
+   In questo dataset non supera Dedupe, ma è interessante quando i dati sono molto più rumorosi/non strutturati o con sorgenti davvero diverse (serve comprensione semantica).
+
+3) **Peggiore: regole manuali (Record Linkage Toolkit)**  
+   Richiedono grande conoscenza di dominio, sono fragili ai typo/variazioni e generalizzano peggio rispetto a ML/DL.
+
+---
+
+## 👤 Autori
+- Domenico De Marchis
+- Francesco Fontanesi

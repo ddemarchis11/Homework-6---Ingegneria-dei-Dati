@@ -100,12 +100,10 @@ def generate_candidate_pairs(
     
     for r in records:
         rid = record_id(r)
-        # Se l'ID è vuoto o None, saltiamo il record per sicurezza
         if not rid or rid == "None": 
             continue
             
         rid_to_rec[rid] = r
-        # Fallback se source_dataset non esiste: usiamo "default"
         rid_to_ds[rid] = str(r.get("source_dataset", "default"))
 
     stats: Dict[str, Any] = {
@@ -174,7 +172,6 @@ def generate_candidate_pairs(
     rows: List[Dict[str, Any]] = []
     for (a, b) in sorted(all_pairs):
         strat, bkey = pair_meta[(a, b)]
-        # --- MODIFICA 3: Usiamo chiavi coerenti con write_pairs_csv (left_id/right_id) ---
         rows.append({"left_id": a, "right_id": b, "strategy": strat, "block_key": bkey})
 
     stats["n_candidate_pairs"] = len(rows)

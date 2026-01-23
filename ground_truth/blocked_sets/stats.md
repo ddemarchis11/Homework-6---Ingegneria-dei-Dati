@@ -1,7 +1,7 @@
 # Blocking evaluation (GT-based)
 
-- `blocked_sets/` scanned under: `/Users/domenicodemarchis/Desktop/Homework_6_backup/ground_truth/blocked_sets`
-- Ground truth directory: `/Users/domenicodemarchis/Desktop/Homework_6_backup/ground_truth/final_splits`
+- `blocked_sets/` scanned under: `/Users/domenicodemarchis/Desktop/Homework_6_De_Marchis_Fontanesi/ground_truth/blocked_sets`
+- Ground truth directory: `/Users/domenicodemarchis/Desktop/Homework_6_De_Marchis_Fontanesi/ground_truth/final_splits`
 
 Legenda metriche:
 - **Precision**: TP / (TP + FP) calcolata *solo* sulle candidate pairs presenti nella GT (labeled subset).

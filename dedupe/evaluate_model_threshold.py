@@ -18,13 +18,25 @@ def add_derived_fields(rec: dict) -> None:
     if "location" not in rec:
         lat = rec.get("latitude")
         lon = rec.get("longitude")
-        rec["location"] = (lat, lon) if (lat is not None and lon is not None) else None
+        if lat is not None and lon is not None and lat != "" and lon != "":
+            try:
+                rec["location"] = (float(lat), float(lon))
+            except ValueError:
+                rec["location"] = None
+        else:
+            rec["location"] = None
 
-    v = rec.get("listing_date_days", None)
-    if v is None or v == "":
-        rec["listing_date_days"] = None
-    else:
-        rec["listing_date_days"] = float(v)
+    numeric_fields = ["price", "mileage", "year", "listing_date_days"]
+    
+    for field in numeric_fields:
+        val = rec.get(field)
+        if val is None or val == "":
+            rec[field] = None
+        else:
+            try:
+                rec[field] = float(val)
+            except (ValueError, TypeError):
+                rec[field] = None
 
 def load_labeled_pairs(json_path: str):
     with open(json_path, "r", encoding="utf-8") as f:

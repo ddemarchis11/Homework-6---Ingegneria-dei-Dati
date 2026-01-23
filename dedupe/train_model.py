@@ -1,3 +1,4 @@
+import re
 import argparse
 import json
 import pickle
@@ -28,23 +29,61 @@ fields = [
     dedupe.variables.String("model_norm_full", has_missing=True),
     dedupe.variables.Price("mileage", has_missing=True),
     dedupe.variables.Price("price", has_missing=True),
-    dedupe.variables.String("color", has_missing=True),
-    dedupe.variables.String("transmission", has_missing=True),
-    dedupe.variables.String("fuel", has_missing=True),
-    dedupe.variables.String("drive_type", has_missing=True),
-    dedupe.variables.String("vehicle_type", has_missing=True),
-    dedupe.variables.String("engine_spec", has_missing=True),
+    
+    dedupe.variables.Categorical("color", 
+                                 categories=['red', 'black', 'white', 'blue', 'orange', 'purple', 'green', 'yellow', 'custom', 'silver', 'grey', 'brown', 'gray', 'unknown', 'gold', 'teal'], 
+                                 has_missing=True),
+    
+    dedupe.variables.Categorical("transmission", 
+                                 categories=['manual', 'automatic', 'other'], 
+                                 has_missing=True),
+    
+    dedupe.variables.Categorical("fuel", 
+                                 categories=['gas', 'other', 'diesel', 'hybrid', 'electric', 'biodiesel'], 
+                                 has_missing=True),
+    
+    dedupe.variables.Categorical("drive_type", 
+                                 categories=['4wd', 'rwd', 'fwd', 'awd', '4x2'], 
+                                 has_missing=True),
+    
+    dedupe.variables.Categorical("vehicle_type", 
+                                 categories=['suv', 'convertible', 'coupe', 'other', 'sedan', 'pickup', 'wagon', 'hatchback', 'mini-van', 'van', 'suv / crossover', 'minivan'], 
+                                 has_missing=True),
+
+    dedupe.variables.Price("engine_spec", has_missing=True),
     dedupe.variables.LatLong("location", has_missing=True),
     dedupe.variables.Categorical("is_new", categories=[True, False], has_missing=True),
     dedupe.variables.Categorical("salvage", categories=[True, False], has_missing=True),
     dedupe.variables.Price("listing_date_days", has_missing=True),
 ]
 
+def _to_int_or_none(v):
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return int(v)
+    s = str(v).strip()
+    if not s:
+        return None
+
+    m = re.search(r"[-+]?\d+(?:[.,]\d+)?", s)
+    if not m:
+        return None
+    num = m.group(0).replace(",", ".")
+    try:
+        return int(float(num))
+    except ValueError:
+        return None
+
 def add_derived_fields(rec: dict) -> None:
     if "location" not in rec:
         lat = rec.get("latitude")
         lon = rec.get("longitude")
         rec["location"] = (lat, lon) if (lat is not None and lon is not None) else None
+
+    if "engine_spec" in rec:
+        rec["engine_spec"] = _to_int_or_none(rec["engine_spec"])
+
     if "listing_date_days" in rec:
         v = rec["listing_date_days"]
         if v is None or v == "":
