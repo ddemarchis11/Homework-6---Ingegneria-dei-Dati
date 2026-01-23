@@ -100,7 +100,7 @@ Nel progetto sono state usate due granularità di blocking (più una variante di
 - **Union block (discussa):** unione di più chiavi per aumentare copertura; raggiunge recall ceiling >99% ma aumenta drasticamente le coppie (ordine di grandezza ≈15x; ~10.5M coppie nel train), quindi non portata in training.
 
 > Nota concettuale: la **recall massima** raggiungibile dalla pipeline è vincolata dal blocking (bottleneck):  
-> `Recall_totale = Recall_blocking × Recall_classificatore|candidate`
+> `Recall_totale = Recall_blocking × Recall_classificatore`
 
 ### Qualità del blocking (metriche su Train/Val/Test)
 
@@ -137,7 +137,7 @@ Ditto (S2, DistilBERT)               0.9878      0.9886     0.9882      ~17 min 
 
 ## ⏱️ Costi computazionali
 
-- **Blocking + preprocessing**: tempi trascurabili (nessun embedding “pesante” in quella fase).
+- **Blocking + preprocessing**: tempi trascurabili, in realtà dipende dal Threshold tuning; tipicamente ce ne sono molte ed approcci come Grid Search sono onerosi
 - **Ditto** richiede GPU e training dell’ordine di **~16–17 minuti** (RTX A4500), ma ha inferenza molto più lenta (decine di esempi/s).
 - **Dedupe** domina in pratica su dati (semi-)strutturati: prestazioni quasi perfette con costi computazionali molto più bassi.
 
@@ -152,7 +152,7 @@ Ditto (S2, DistilBERT)               0.9878      0.9886     0.9882      ~17 min 
    In questo dataset non supera Dedupe, ma è interessante quando i dati sono molto più rumorosi/non strutturati o con sorgenti davvero diverse (serve comprensione semantica).
 
 3) **Peggiore: regole manuali (Record Linkage Toolkit)**  
-   Richiedono grande conoscenza di dominio, sono fragili ai typo/variazioni e generalizzano peggio rispetto a ML/DL.
+   Richiedono grande conoscenza di dominio e generalizzano peggio rispetto a ML/DL, come accennato prima il tradeoff sul costo computazionale non è nemmeno così a favore.
 
 ---
 
