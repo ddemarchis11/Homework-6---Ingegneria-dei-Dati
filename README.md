@@ -121,8 +121,8 @@ Nel progetto sono state usate due granularità di blocking (più una variante di
 ### Tabella risultati (Test)
 ```text
 Pipeline (Test)                      Precision   Recall     F1-score    Training time            Inference
-Record Linkage (S1: brand+fuel+...)  0.8684      0.8761     0.8722      ~trascurabile           ~trascurabile
-Record Linkage (S2: brand+year)      0.8911      0.8658     0.8783      ~trascurabile           ~trascurabile
+Record Linkage (S1: brand+fuel+...)  0.8941     0.9570     0.9245      ~dipende                 ~trascurabile
+Record Linkage (S2: brand+year)      0.9226     0.9435     0.9330      ~dipende                 ~trascurabile
 
 Dedupe - Linear (S1)                 0.9568      0.9947     0.9754      ~lineare (ordine)       ~83.3k coppie/s
 Dedupe - Nonlinear (S1)              0.9973      0.9977     0.9975      ~nonlineare (ordine)    ~62.6k coppie/s
